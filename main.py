@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException
 from dal import update_or_adding_query,select_query
 from pydantic import BaseModel,Field
 from typing import Literal
@@ -11,10 +11,10 @@ class Ticket(BaseModel):
     description:str = Field(min_length=5)
     priority:Literal["LOW","MEDIUM","HIGH"]
 
-@app.middleware('http')
-async def http_middleware(req: Request, call_next):
-    result = await call_next(req)
-    return result
+# @app.middleware('http')
+# async def http_middleware(req: Request, call_next):
+#     result = await call_next(req)
+#     return result
     
 @app.post("/tickets",status_code=201)
 def create_ticket(ticket:Ticket):
@@ -35,3 +35,9 @@ def get_by_priority_and_status(priority:str=None,status:str = None):
     result = select_query(query,tuple(params))
     return result
             
+@app.get("/tickets/{ticket_id}")
+def select_by_id(ticket_id:int):
+    result = select_query("SELECT * FROM tickets WHERE id=%s;",(ticket_id,))
+    if not result:
+        raise HTTPException(status_code=404,detail=f"Product with id {ticket_id} not found")
+    return result
