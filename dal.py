@@ -13,11 +13,11 @@ def connection_to_db():
     except Exception as e:
         print(e)
 
-def select_query(query):
+def select_query(query,params=()):
     con = connection_to_db()
     try:
         cursor = con.cursor(dictionary=True)
-        cursor.execute(query)
+        cursor.execute(query,params)
         result = cursor.fetchall()
         return result
     finally:
