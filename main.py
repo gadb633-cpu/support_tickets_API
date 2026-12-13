@@ -53,11 +53,13 @@ def get_by_priority_and_status(priority:str=None,status:str = None):
 def patch_status(ticket_id:int,status:Status):
     row = select_by_id(ticket_id)
     if row["status"] == "OPEN":
+        result_history = update_or_adding_query("INSERT INTO `status_history`(`old_status`,`ticket_id`,`new_status`) VALUES(%s,%s,%s);",(row["status"],ticket_id,status.status))
         result = update_or_adding_query("UPDATE tickets SET status = %s WHERE id = %s;",(status.status,ticket_id))
         return result
     if row["status"] == "CLOSED":
         raise HTTPException(status_code=409,detail="your are idiot")
     if row["status"] == "IN_PROGRESS":
+        result_history = update_or_adding_query("INSERT INTO `status_history`(`old_status`,`ticket_id`,`new_status`) VALUES(%s,%s,%s);",(row["status"],ticket_id,status.status))
         result = update_or_adding_query("UPDATE tickets SET status = %s WHERE id = %s;",(status.status,ticket_id))
         if not result:
             raise HTTPException(status_code=409,detail="your are idiot")
@@ -77,9 +79,9 @@ def select_by_id(ticket_id:int):
         raise HTTPException(status_code=404,detail=f"Product with id {ticket_id} not found")
     return result
 
-    # result = get_by_priority_and_status()
-    # total = select_query("SELECT COUNT(*) FROM tickets;")
-    # open = select_query("SELECT COUNT(*) FROM tickets WHERE status = OPEN;")
-    # in_progress = select_query("SELECT COUNT(*) FROM tickets WHERE status = IN_PROGRESS;")
-    # closed  = select_query("SELECT COUNT(*) FROM tickets WHERE status = CLOSED;")
-    # high_priority_active = select_query("SELECT COUNT(*) FROM tickets WHERE  priority = HIGH AND status != CLOSED;")
+@app.get("/tickets/{ticket_id}/history")
+def get_history(ticket_id:int):
+    result = select_query("SELECT * FROM status_history WHERE ticket_id = %s ORDER BY id;",(ticket_id,))
+    if not result:
+        raise HTTPException(status_code=404,detail=f"Product with id {ticket_id} not found")
+    return result
