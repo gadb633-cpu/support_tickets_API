@@ -7,8 +7,8 @@ from typing import Literal
 app = FastAPI()
 
 class Ticket(BaseModel):
-    customer_name:str
-    title:str
+    customer_name:str = Field(min_length=1)
+    title:str= Field(min_length=1)
     description:str = Field(min_length=5)
     priority:Literal["LOW","MEDIUM","HIGH"]
     
