@@ -13,12 +13,23 @@ class Ticket(BaseModel):
     
 class Status(BaseModel):
     status:Literal["CLOSED","IN_PROGRESS"]
-    
+
+
 # @app.middleware('http')
 # async def http_middleware(req: Request, call_next):
 #     result = await call_next(req)
 #     return result
-    
+
+@app.get("/tickets/summary")
+def get_summary():
+   summery = {
+    "total":select_query("SELECT COUNT(*) as total FROM tickets;",fetchall=False)["total"],
+    "open":select_query("SELECT COUNT(*) as open FROM tickets WHERE status = 'OPEN';",fetchall=False)["open"],
+    "in_progress":select_query("SELECT COUNT(*) as in_progress FROM tickets WHERE status = 'IN_PROGRESS';",fetchall=False)["in_progress"],
+    "closed":select_query("SELECT COUNT(*) as closed FROM tickets WHERE status = 'CLOSED';",fetchall=False)["closed"],
+    "high_priority_active":select_query("SELECT COUNT(*) as high_priority_active FROM tickets WHERE  priority = 'HIGH' AND status != 'CLOSED';",fetchall=False)["high_priority_active"]}
+   return summery
+
 @app.post("/tickets",status_code=201)
 def create_ticket(ticket:Ticket):
     result = update_or_adding_query("INSERT INTO tickets(customer_name,title,description,priority) VALUES(%s,%s,%s,%s);",
@@ -41,7 +52,6 @@ def get_by_priority_and_status(priority:str=None,status:str = None):
 @app.patch("/tickets/{ticket_id}/status")
 def patch_status(ticket_id:int,status:Status):
     row = select_by_id(ticket_id)
-    print(row)
     if row["status"] == "OPEN":
         result = update_or_adding_query("UPDATE tickets SET status = %s WHERE id = %s;",(status.status,ticket_id))
         return result
@@ -52,10 +62,24 @@ def patch_status(ticket_id:int,status:Status):
         if not result:
             raise HTTPException(status_code=409,detail="your are idiot")
         return result
-        
+
+@app.delete("/tickets/{ticket_id}",status_code=204)
+def delete_ticket(ticket_id:int):
+    row = select_by_id(ticket_id)
+    if row["status"] !="CLOSED":
+        raise HTTPException(status_code=409,detail="your are completely idiot!!!")
+    update_or_adding_query("DELETE * FROM tickets WHERE id = %s;",(ticket_id,))    
+
 @app.get("/tickets/{ticket_id}")
 def select_by_id(ticket_id:int):
     result = select_query("SELECT * FROM tickets WHERE id=%s;",(ticket_id,),fetchall=False)
     if not result:
         raise HTTPException(status_code=404,detail=f"Product with id {ticket_id} not found")
     return result
+
+    # result = get_by_priority_and_status()
+    # total = select_query("SELECT COUNT(*) FROM tickets;")
+    # open = select_query("SELECT COUNT(*) FROM tickets WHERE status = OPEN;")
+    # in_progress = select_query("SELECT COUNT(*) FROM tickets WHERE status = IN_PROGRESS;")
+    # closed  = select_query("SELECT COUNT(*) FROM tickets WHERE status = CLOSED;")
+    # high_priority_active = select_query("SELECT COUNT(*) FROM tickets WHERE  priority = HIGH AND status != CLOSED;")
