@@ -13,12 +13,15 @@ def connection_to_db():
     except Exception as e:
         print(e)
 
-def select_query(query,params=()):
+def select_query(query,params=(),fetchall=True):
     con = connection_to_db()
     try:
         cursor = con.cursor(dictionary=True)
         cursor.execute(query,params)
-        result = cursor.fetchall()
+        if fetchall:
+            result = cursor.fetchall()
+        else:
+            result = cursor.fetchone()    
         return result
     finally:
         cursor.close()
@@ -28,7 +31,6 @@ def update_or_adding_query(query,params= ()):
     con = connection_to_db()    
     try:
         cursor = con.cursor(dictionary=True)
-        print(cursor)
         cursor.execute(query,params)
         con.commit()
         return cursor.lastrowid or cursor.rowcount

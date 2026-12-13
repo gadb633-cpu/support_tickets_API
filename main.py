@@ -10,7 +10,10 @@ class Ticket(BaseModel):
     title:str
     description:str = Field(min_length=5)
     priority:Literal["LOW","MEDIUM","HIGH"]
-
+    
+class Status(BaseModel):
+    status:Literal["CLOSED","IN_PROGRESS"]
+    
 # @app.middleware('http')
 # async def http_middleware(req: Request, call_next):
 #     result = await call_next(req)
@@ -34,10 +37,25 @@ def get_by_priority_and_status(priority:str=None,status:str = None):
         params.append(status)
     result = select_query(query,tuple(params))
     return result
-            
+
+@app.patch("/tickets/{ticket_id}/status")
+def patch_status(ticket_id:int,status:Status):
+    row = select_by_id(ticket_id)
+    print(row)
+    if row["status"] == "OPEN":
+        result = update_or_adding_query("UPDATE tickets SET status = %s WHERE id = %s;",(status.status,ticket_id))
+        return result
+    if row["status"] == "CLOSED":
+        raise HTTPException(status_code=409,detail="your are idiot")
+    if row["status"] == "IN_PROGRESS":
+        result = update_or_adding_query("UPDATE tickets SET status = %s WHERE id = %s;",(status.status,ticket_id))
+        if not result:
+            raise HTTPException(status_code=409,detail="your are idiot")
+        return result
+        
 @app.get("/tickets/{ticket_id}")
 def select_by_id(ticket_id:int):
-    result = select_query("SELECT * FROM tickets WHERE id=%s;",(ticket_id,))
+    result = select_query("SELECT * FROM tickets WHERE id=%s;",(ticket_id,),fetchall=False)
     if not result:
         raise HTTPException(status_code=404,detail=f"Product with id {ticket_id} not found")
     return result
