@@ -1,4 +1,5 @@
-from fastapi import FastAPI, HTTPException
+from urllib3.util import url
+from fastapi import FastAPI, HTTPException,Request
 from dal import update_or_adding_query,select_query
 from pydantic import BaseModel,Field
 from typing import Literal
@@ -14,11 +15,11 @@ class Ticket(BaseModel):
 class Status(BaseModel):
     status:Literal["CLOSED","IN_PROGRESS"]
 
-
-# @app.middleware('http')
-# async def http_middleware(req: Request, call_next):
-#     result = await call_next(req)
-#     return result
+@app.middleware('http')
+async def http_middleware(req: Request, call_next):
+    print(req.method,req.url)
+    result = await call_next(req)
+    return result
 
 @app.get("/tickets/summary")
 def get_summary():
