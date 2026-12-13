@@ -23,6 +23,8 @@ def select_query(query,params=(),fetchall=True):
         else:
             result = cursor.fetchone()    
         return result
+    except Exception as e:
+        print(e)
     finally:
         cursor.close()
         con.close()
